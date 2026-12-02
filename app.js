@@ -291,25 +291,176 @@ const QUIZ=[
 const $=s=>document.querySelector(s);
 function loadDone(){try{const v=JSON.parse(localStorage.getItem("dify-learn-v1")||"[]");if(!Array.isArray(v))return new Set();return new Set(v.filter(id=>LESSONS.some(l=>l.id===id)))}catch(e){return new Set()}}
 let idx=0, done=loadDone();
-let answers=new Array(QUIZ.length).fill(null);
-let quizSeq=null,quizOrder=null;
 function shuffledIdx(n){const a=[...Array(n).keys()];for(let k=a.length-1;k>0;k--){const r=Math.floor(Math.random()*(k+1));[a[k],a[r]]=[a[r],a[k]]}return a}
-function freshQuiz(){quizSeq=shuffledIdx(QUIZ.length);quizOrder=QUIZ.map(it=>shuffledIdx(it.c.length))}
+function shuffleArr(a){return shuffledIdx(a.length).map(i=>a[i])}
+/* ---------- クイズ（セッション制）用ストア ----------
+   既存キー dify-learn-v1（レッスン進捗）は変更しない。新規状態は新規キーに分離する。 */
+const WRONG_KEY="dify-learn-wrong-v1",QBM_KEY="dify-learn-qbm-v1",GBM_KEY="dify-learn-gbm-v1",SES_KEY="dify-learn-session-v1";
+function loadIdSet(key){try{const v=JSON.parse(localStorage.getItem(key)||"[]");return new Set(Array.isArray(v)?v.filter(n=>Number.isInteger(n)&&n>=0):[])}catch(e){return new Set()}}
+function saveIdSet(key,set){try{localStorage.setItem(key,JSON.stringify([...set]))}catch(e){}}
+let wrongSet=loadIdSet(WRONG_KEY); /* 間違えた問題の記録：解き直しで正解しても消えない／進まない。消去は「進捗をリセット」のみ */
+let qbmSet=loadIdSet(QBM_KEY);     /* 問題ブックマーク */
+let gbmSet=loadIdSet(GBM_KEY);     /* 用語ブックマーク */
+let quizPhase="setup";             /* setup | run | result */
+let session=null;                  /* {ids,order,answers,idx,scope} */
+let lastResult=null;               /* {ids,order,answers} */
+let resultFilter="ALL",reviewQi=null;
+let setupScope="all",setupCount=30,setupShuffle=true;
+let glossFilter="ALL";
+let curView="lesson";
+function storedSession(){try{const v=JSON.parse(localStorage.getItem(SES_KEY)||"null");if(v&&Array.isArray(v.ids)&&v.ids.length&&v.order&&v.answers)return v}catch(e){}return null}
+function persistSession(){try{if(session)localStorage.setItem(SES_KEY,JSON.stringify(session));else localStorage.removeItem(SES_KEY)}catch(e){}}
+function startSession(){
+  let ids=setupScope==="wrong"?[...wrongSet].filter(qi=>QUIZ[qi]):QUIZ.map((_,i)=>i);
+  if(setupShuffle)ids=shuffleArr(ids);
+  if(setupScope==="all")ids=ids.slice(0,Math.min(setupCount,QUIZ.length));
+  if(!ids.length)return;
+  const order={};ids.forEach(qi=>{order[qi]=shuffledIdx(QUIZ[qi].c.length)});
+  session={ids,order,answers:{},idx:0,scope:setupScope};
+  lastResult=null;reviewQi=null;quizPhase="run";persistSession();renderQuiz();
+}
+function finishSession(){
+  if(!session)return;
+  const left=session.ids.filter(qi=>session.answers[qi]===undefined).length;
+  if(left&&!confirm(`未回答が ${left} 問あります。終了しますか？`))return;
+  lastResult={ids:session.ids,order:session.order,answers:session.answers};
+  session=null;persistSession();resultFilter="ALL";reviewQi=null;quizPhase="result";renderQuiz();
+}
+function suspendSession(){persistSession();session=null;quizPhase="setup";renderQuiz()}
+function resumeSession(){const s=storedSession();if(!s)return;session=s;quizPhase="run";renderQuiz()}
+function discardSession(){try{localStorage.removeItem(SES_KEY)}catch(e){}renderQuiz()}
+/* ---------- ブラウザの戻る／進む（画面単位の履歴） ---------- */
+let lastNavKey=null,restoringNav=false;
+function navKey(){return [curView,curView==="lesson"?idx:"",curView==="quiz"?(quizPhase==="result"?(reviewQi!==null?"result:review":"result"):quizPhase):""].join("|")}
+function navSnapshot(){return {view:curView,idx,quizPhase,session,lastResult,resultFilter,reviewQi}}
+function pushNav(){
+  if(restoringNav)return;
+  const k=navKey();
+  try{
+    if(lastNavKey===null){lastNavKey=k;history.replaceState({snap:navSnapshot()},"");return}
+    if(k===lastNavKey){history.replaceState({snap:navSnapshot()},"");return}
+    lastNavKey=k;history.pushState({snap:navSnapshot()},"");
+  }catch(e){}
+}
+window.addEventListener("popstate",e=>{
+  const snap=e.state&&e.state.snap;if(!snap)return;
+  restoringNav=true;
+  curView=snap.view;idx=snap.idx;quizPhase=snap.quizPhase;session=snap.session;lastResult=snap.lastResult;resultFilter=snap.resultFilter;reviewQi=snap.reviewQi;
+  setView(curView);
+  if(curView==="lesson")renderLesson();else if(curView==="quiz")renderQuiz();else renderGloss();
+  lastNavKey=navKey();restoringNav=false;
+});
 function save(){try{localStorage.setItem("dify-learn-v1",JSON.stringify([...done]))}catch(e){}renderProgress()}
 function renderProgress(){$("#progText").textContent=`${done.size} / ${LESSONS.length} 完了`;$("#progBar").style.width=(done.size/LESSONS.length*100)+"%"}
 function renderList(){$("#lessonList").innerHTML=LESSONS.map((l,i)=>`<li><button type="button" data-i="${i}" class="${i===idx?"active":""}" ${i===idx?'aria-current="true"':""}><span class="check">${done.has(l.id)?"✓":""}</span><span class="t">${i+1}. ${l.title}</span><span class="d">${l.desc}</span></button></li>`).join("");document.querySelectorAll("#lessonList button").forEach(b=>b.onclick=()=>{idx=+b.dataset.i;renderLesson()})}
-function renderLesson(){const l=LESSONS[idx];$("#lessonMeta").textContent=l.num;$("#lessonTitle").textContent=l.title;$("#lessonLead").textContent=l.lead;$("#lessonBody").innerHTML=l.html;$("#lessonBody").scrollTop=0;$("#doneCheck").checked=done.has(l.id);$("#prevBtn").disabled=idx===0;$("#nextBtn").textContent=idx===LESSONS.length-1?"クイズへ →":"次へ →";renderList();renderProgress()}
+function renderLesson(){const l=LESSONS[idx];$("#lessonMeta").textContent=l.num;$("#lessonTitle").textContent=l.title;$("#lessonLead").textContent=l.lead;$("#lessonBody").innerHTML=l.html;$("#lessonBody").scrollTop=0;$("#doneCheck").checked=done.has(l.id);$("#prevBtn").disabled=idx===0;$("#nextBtn").textContent=idx===LESSONS.length-1?"クイズへ →":"次へ →";renderList();renderProgress();pushNav()}
 $("#doneCheck").onchange=e=>{const l=LESSONS[idx];e.target.checked?done.add(l.id):done.delete(l.id);save();renderList()};
 $("#prevBtn").onclick=()=>{if(idx>0){idx--;renderLesson()}};
 $("#nextBtn").onclick=()=>{if(idx<LESSONS.length-1){idx++;renderLesson()}else{showQuiz()}};
-$("#resetBtn").onclick=()=>{if(confirm("学習進捗をリセットしますか？")){done.clear();save();renderLesson()}};
-function setView(name){const views={lesson:$("#lessonView"),quiz:$("#quizView"),gloss:$("#glossView")};const tabs={lesson:$("#btnLesson"),quiz:$("#btnQuiz"),gloss:$("#btnGloss")};for(const k in views){views[k].hidden=k!==name;tabs[k].classList.toggle("active",k===name);tabs[k].setAttribute("aria-pressed",k===name?"true":"false")}}
+$("#resetBtn").onclick=()=>{if(confirm("学習進捗をリセットしますか？")){done.clear();save();wrongSet.clear();saveIdSet(WRONG_KEY,wrongSet);qbmSet.clear();saveIdSet(QBM_KEY,qbmSet);gbmSet.clear();saveIdSet(GBM_KEY,gbmSet);session=null;lastResult=null;quizPhase="setup";persistSession();renderLesson()}};
+function setView(name){curView=name;const views={lesson:$("#lessonView"),quiz:$("#quizView"),gloss:$("#glossView")};const tabs={lesson:$("#btnLesson"),quiz:$("#btnQuiz"),gloss:$("#btnGloss")};for(const k in views){views[k].hidden=k!==name;tabs[k].classList.toggle("active",k===name);tabs[k].setAttribute("aria-pressed",k===name?"true":"false")}}
 function showQuiz(){setView("quiz");renderQuiz()}
-function showLesson(){setView("lesson")}
+function showLesson(){setView("lesson");pushNav()}
 function showGloss(){setView("gloss");renderGloss()}
 $("#btnQuiz").onclick=showQuiz;$("#btnLesson").onclick=showLesson;$("#btnGloss").onclick=showGloss;$("#backLesson").onclick=showLesson;$("#backLesson2").onclick=showLesson;
-function renderGloss(){const q=($("#glossSearch").value||"").trim().toLowerCase();const hit=GLOSSARY.filter(g=>!q||g.t.toLowerCase().includes(q)||g.en.toLowerCase().includes(q)||g.d.toLowerCase().includes(q));$("#glossCount").textContent=q?`${hit.length}件ヒット（全${GLOSSARY.length}語）`:`全${GLOSSARY.length}語`;$("#glossBody").innerHTML=hit.length?hit.map(g=>`<div class="term"><h3>${g.t}<span class="en">${g.en}</span></h3><p>${g.d}</p><span class="rel">${g.r}</span></div>`).join(""):`<p class="no-hit">「${$("#glossSearch").value.replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;")}」に合う用語がありませんでした。別の言葉で試してください。</p>`}
+function renderGloss(){
+  const q=($("#glossSearch").value||"").trim().toLowerCase();
+  const base=GLOSSARY.map((g,i)=>({g,i})).filter(({g})=>!q||g.t.toLowerCase().includes(q)||g.en.toLowerCase().includes(q)||g.d.toLowerCase().includes(q));
+  const bmCount=base.filter(({i})=>gbmSet.has(i)).length;
+  $("#glossChips").innerHTML=[["ALL",`すべて（${base.length}）`],["BM",`ブックマーク（${bmCount}）`]].map(([k,l])=>`<button type="button" class="chip" data-gf="${k}" aria-pressed="${glossFilter===k}">${l}</button>`).join("");
+  document.querySelectorAll("#glossChips [data-gf]").forEach(b=>b.onclick=()=>{glossFilter=b.dataset.gf;renderGloss()});
+  const hit=base.filter(({i})=>glossFilter==="ALL"||gbmSet.has(i));
+  $("#glossCount").textContent=glossFilter==="BM"?`${hit.length}件（ブックマーク）`:q?`${hit.length}件ヒット（全${GLOSSARY.length}語）`:`全${GLOSSARY.length}語`;
+  $("#glossBody").innerHTML=hit.length?hit.map(({g,i})=>`<div class="term"><button type="button" class="starbtn ${gbmSet.has(i)?"on":""}" data-gbm="${i}" aria-pressed="${gbmSet.has(i)}" aria-label="「${g.t}」をブックマーク">${gbmSet.has(i)?"★":"☆"}</button><h3>${g.t}<span class="en">${g.en}</span></h3><p>${g.d}</p><span class="rel">${g.r}</span></div>`).join(""):`<p class="no-hit">${glossFilter==="BM"?"ブックマークした用語がありません。☆を押すとここに集まります。":`「${$("#glossSearch").value.replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;")}」に合う用語がありませんでした。別の言葉で試してください。`}</p>`;
+  document.querySelectorAll("#glossBody [data-gbm]").forEach(b=>b.onclick=()=>{const i=+b.dataset.gbm;gbmSet.has(i)?gbmSet.delete(i):gbmSet.add(i);saveIdSet(GBM_KEY,gbmSet);renderGloss()});
+  pushNav();
+}
 $("#glossSearch").addEventListener("input",renderGloss);
-function renderQuiz(){if(!quizSeq||!quizOrder)freshQuiz();const sc=$("#quizBody").scrollTop;$("#quizBody").innerHTML=quizSeq.map((qi,p)=>{const it=QUIZ[qi];return `<div class="q"><p>Q${p+1}. ${it.q}</p><div class="choices">${quizOrder[qi].map((oj,j)=>{const c=it.c[oj];let cls="";if(answers[qi]!==null){if(oj===it.a)cls="correct";else if(oj===answers[qi])cls="wrong"}return `<button type="button" data-q="${qi}" data-c="${oj}" class="${cls}" ${answers[qi]!==null?"disabled":""}>${["ア","イ","ウ","エ"][j]}. ${c}</button>`}).join("")}</div><div class="explain ${answers[qi]!==null?"show":""}">${answers[qi]===it.a?"正解です。":"残念、不正解です。"} ${it.e}</div></div>`}).join("");document.querySelectorAll(".choices button").forEach(b=>b.onclick=()=>{const qi=+b.dataset.q;if(answers[qi]!==null)return;answers[qi]=+b.dataset.c;renderQuiz()});const answered=answers.filter(v=>v!==null).length,correct=answers.filter((v,i)=>v===QUIZ[i].a).length;$("#quizScore").textContent=answered?`回答 ${answered} / ${QUIZ.length} ・ 正解 ${correct}問`:"未回答";$("#quizBody").scrollTop=sc}
-$("#quizRetry").onclick=()=>{answers=new Array(QUIZ.length).fill(null);quizSeq=null;quizOrder=null;renderQuiz();$("#quizBody").scrollTop=0};
+function renderQuiz(){
+  if(quizPhase==="run"&&session)renderQuizRun();
+  else if(quizPhase==="result"&&lastResult)renderQuizResult();
+  else renderQuizSetup();
+  pushNav();
+}
+function renderQuizSetup(){
+  const st=storedSession();
+  const answered=st?Object.keys(st.answers).length:0;
+  $("#quizScore").textContent="未回答";
+  $("#quizBody").innerHTML=`
+  ${st?`<div class="suspend-note"><strong>中断したクイズがあります</strong>（${st.ids.length}問中 ${answered}問 回答済み）<div class="navrow"><button type="button" class="btn primary" id="qResume">再開する</button><button type="button" class="btn" id="qDiscard">破棄する</button></div></div>`:""}
+  <div class="opt-row"><span class="opt-label">出題範囲</span>
+    <button type="button" class="chip" data-scope="all" aria-pressed="${setupScope==="all"}">すべての問題</button>
+    <button type="button" class="chip" data-scope="wrong" aria-pressed="${setupScope==="wrong"}" ${wrongSet.size?"":"disabled"}>間違えた問題のみ（${wrongSet.size}問）</button></div>
+  ${setupScope==="all"?`<div class="opt-row"><span class="opt-label">出題数</span>${[10,20,30].map(n=>`<button type="button" class="chip" data-count="${n}" aria-pressed="${setupCount===n}">${n===30?"全30問":n+"問"}</button>`).join("")}</div>`:""}
+  <div class="opt-row"><span class="opt-label">シャッフル</span><label class="done" style="margin:0"><input type="checkbox" id="qShuffle" ${setupShuffle?"checked":""}> 問題の順番をシャッフルする</label></div>
+  <p class="no-hit">スタートすると、その回の問題は最初から解き直せます。レッスンの進捗や「間違えた問題」の記録は消えません（記録の消去はレッスン画面の「進捗をリセット」からのみできます）。</p>
+  <div class="navrow"><button type="button" class="btn primary" id="qStart">スタート</button></div>`;
+  document.querySelectorAll("[data-scope]").forEach(b=>b.onclick=()=>{setupScope=b.dataset.scope;renderQuiz()});
+  document.querySelectorAll("[data-count]").forEach(b=>b.onclick=()=>{setupCount=+b.dataset.count;renderQuiz()});
+  const sh=$("#qShuffle");if(sh)sh.onchange=()=>{setupShuffle=sh.checked};
+  const stBtn=$("#qStart");if(stBtn)stBtn.onclick=startSession;
+  const rs=$("#qResume");if(rs)rs.onclick=resumeSession;
+  const dc=$("#qDiscard");if(dc)dc.onclick=()=>{if(confirm("中断したクイズを破棄しますか？"))discardSession()};
+  $("#quizBody").scrollTop=0;
+}
+function renderQuizRun(){
+  const s=session,qi=s.ids[s.idx],it=QUIZ[qi],ans=s.answers[qi];
+  const answered=Object.keys(s.answers).length,correct=s.ids.filter(id=>s.answers[id]===QUIZ[id].a).length;
+  $("#quizScore").textContent=`回答 ${answered} / ${s.ids.length} ・ 正解 ${correct}問`;
+  $("#quizBody").innerHTML=`<div class="q">
+    <div class="qhead"><span class="cnt">Q${s.idx+1} / ${s.ids.length}</span><button type="button" class="starbtn ${qbmSet.has(qi)?"on":""}" id="qBm" aria-pressed="${qbmSet.has(qi)}" aria-label="この問題をブックマーク">${qbmSet.has(qi)?"★":"☆"}</button></div>
+    <p>${it.q}</p>
+    <div class="choices">${s.order[qi].map((oj,j)=>{let cls="";if(ans!==undefined){if(oj===it.a)cls="correct";else if(oj===ans)cls="wrong"}return `<button type="button" data-c="${oj}" class="${cls}" ${ans!==undefined?"disabled":""}>${["ア","イ","ウ","エ"][j]}. ${it.c[oj]}</button>`}).join("")}</div>
+    <div class="explain ${ans!==undefined?"show":""}">${ans!==undefined?(ans===it.a?"正解です。":"残念、不正解です。")+" "+it.e:""}</div></div>
+    <div class="navrow">
+      <button type="button" class="btn" id="qPrev" ${s.idx===0?"disabled":""}>← 前の問題</button>
+      <button type="button" class="btn" id="qNext" ${s.idx>=s.ids.length-1?"disabled":""}>次の問題 →</button>
+      <button type="button" class="btn" id="qSuspend">中断する</button>
+      <button type="button" class="btn primary" id="qFinish">終了する</button>
+    </div>`;
+  document.querySelectorAll(".choices button").forEach(b=>b.onclick=()=>{
+    if(session.answers[qi]!==undefined)return;
+    const oj=+b.dataset.c;session.answers[qi]=oj;
+    if(oj!==QUIZ[qi].a){wrongSet.add(qi);saveIdSet(WRONG_KEY,wrongSet)}
+    persistSession();renderQuiz();
+  });
+  $("#qBm").onclick=()=>{qbmSet.has(qi)?qbmSet.delete(qi):qbmSet.add(qi);saveIdSet(QBM_KEY,qbmSet);renderQuiz()};
+  $("#qPrev").onclick=()=>{if(session.idx>0){session.idx--;persistSession();renderQuiz()}};
+  $("#qNext").onclick=()=>{if(session.idx<session.ids.length-1){session.idx++;persistSession();renderQuiz()}};
+  $("#qSuspend").onclick=suspendSession;
+  $("#qFinish").onclick=finishSession;
+  $("#quizBody").scrollTop=0;
+}
+function renderQuizResult(){
+  const r=lastResult;
+  const rows=r.ids.map(qi=>({qi,st:r.answers[qi]===undefined?"none":(r.answers[qi]===QUIZ[qi].a?"ok":"bad")}));
+  const cnt={ok:0,bad:0,none:0};rows.forEach(x=>cnt[x.st]++);
+  $("#quizScore").textContent=`結果：正解 ${cnt.ok} / ${r.ids.length}問`;
+  if(reviewQi!==null&&r.ids.includes(reviewQi)){renderReviewDetail(r,reviewQi);return}
+  const bmCount=rows.filter(x=>qbmSet.has(x.qi)).length;
+  const chips=[["ALL","すべて",rows.length],["OK","正解",cnt.ok],["BAD","不正解",cnt.bad],["NONE","未回答",cnt.none],["BM","ブックマーク",bmCount]];
+  const shown=rows.filter(x=>resultFilter==="ALL"||(resultFilter==="OK"&&x.st==="ok")||(resultFilter==="BAD"&&x.st==="bad")||(resultFilter==="NONE"&&x.st==="none")||(resultFilter==="BM"&&qbmSet.has(x.qi)));
+  $("#quizBody").innerHTML=`
+   <p><strong>正解 ${cnt.ok} / ${r.ids.length} 問</strong>（正解率 ${Math.round(cnt.ok/r.ids.length*100)}%）・不正解 ${cnt.bad}問・未回答 ${cnt.none}問</p>
+   <div class="chips" role="group" aria-label="結果の絞り込み">${chips.map(([k,l,n])=>`<button type="button" class="chip" data-rf="${k}" aria-pressed="${resultFilter===k}">${l}（${n}）</button>`).join("")}</div>
+   <div style="height:10px"></div>
+   ${shown.length?shown.map(x=>`<div class="resrow"><span class="tag ${x.st}">${x.st==="ok"?"正解":x.st==="bad"?"不正解":"未回答"}</span><span class="qt">Q${r.ids.indexOf(x.qi)+1}. ${QUIZ[x.qi].q}</span>${qbmSet.has(x.qi)?'<span aria-label="ブックマーク済み">★</span>':""}<button type="button" class="btn" data-rev="${x.qi}">見直し</button></div>`).join(""):'<p class="no-hit">該当する問題がありません。</p>'}
+   <div class="navrow"><button type="button" class="btn primary" id="qAgain">設定に戻る</button></div>`;
+  document.querySelectorAll("[data-rf]").forEach(b=>b.onclick=()=>{resultFilter=b.dataset.rf;renderQuiz()});
+  document.querySelectorAll("[data-rev]").forEach(b=>b.onclick=()=>{reviewQi=+b.dataset.rev;renderQuiz()});
+  $("#qAgain").onclick=()=>{quizPhase="setup";reviewQi=null;renderQuiz()};
+  $("#quizBody").scrollTop=0;
+}
+function renderReviewDetail(r,qi){
+  const it=QUIZ[qi],ans=r.answers[qi];
+  $("#quizBody").innerHTML=`<div class="q">
+   <div class="qhead"><span class="cnt">Q${r.ids.indexOf(qi)+1} の見直し</span><span class="tag ${ans===undefined?"none":ans===it.a?"ok":"bad"}">${ans===undefined?"未回答":ans===it.a?"正解":"不正解"}</span><button type="button" class="starbtn ${qbmSet.has(qi)?"on":""}" id="qBm2" aria-pressed="${qbmSet.has(qi)}" aria-label="この問題をブックマーク">${qbmSet.has(qi)?"★":"☆"}</button></div>
+   <p>${it.q}</p>
+   <div class="choices">${r.order[qi].map((oj,j)=>{let cls="";if(oj===it.a)cls="correct";else if(oj===ans)cls="wrong";return `<button type="button" class="${cls}" disabled>${["ア","イ","ウ","エ"][j]}. ${it.c[oj]}${oj===it.a?"（正解）":oj===ans?"（あなたの回答）":""}</button>`}).join("")}</div>
+   <div class="explain show">${it.e}</div></div>
+   <div class="navrow"><button type="button" class="btn primary" id="qBackList">結果一覧に戻る</button></div>`;
+  $("#qBm2").onclick=()=>{qbmSet.has(qi)?qbmSet.delete(qi):qbmSet.add(qi);saveIdSet(QBM_KEY,qbmSet);renderQuiz()};
+  $("#qBackList").onclick=()=>{reviewQi=null;renderQuiz()};
+  $("#quizBody").scrollTop=0;
+}
 renderLesson();

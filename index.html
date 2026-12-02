@@ -6,8 +6,6 @@
 <title>Dify入門 | 使い方を学べる簡易学習アプリ</title>
 <meta name="description" content="Difyをこれから触る初学者向け。公式ドキュメントに基づく8レッスンと確認クイズで、アプリの種類・作成手順・ナレッジ・API・公開を学べます。">
 <link rel="stylesheet" href="style.css">
-<link rel="icon" type="image/svg+xml" href="./icon.svg">
-<link rel="apple-touch-icon" href="./apple-touch-icon.png">
 </head>
 <body>
 <header class="top">
@@ -46,12 +44,11 @@
     <div class="panel-head">
       <p class="meta">確認クイズ ・ 4択 ・ 全30問</p>
       <h1>理解度チェック</h1>
-      <p class="lead">レッスンの内容から出題します。選ぶとすぐに解説が出ます。1問につき回答は1回だけです。やり直すときは下の「最初からやり直す」を使ってください。問題の順番と選択肢は、挑戦するたびにシャッフルされます。</p>
+      <p class="lead">レッスンの内容から出題します。出題範囲・出題数・シャッフルを選んでスタートしてください。選ぶとすぐに解説が出ます（1問につき回答は1回だけ）。途中で中断しても、あとから再開できます。選択肢の順番は挑戦するたびにシャッフルされます。</p>
     </div>
     <div id="quizBody" class="body"></div>
     <div class="panel-foot">
       <span id="quizScore" class="score">未回答</span>
-      <button id="quizRetry" class="btn" type="button">最初からやり直す</button>
       <button id="backLesson" class="btn primary" type="button">レッスンに戻る</button>
     </div>
   </section>
@@ -64,6 +61,7 @@
       <h1>Dify用語集</h1>
       <p class="lead">レッスンに出てくる大事な用語をまとめました。検索すると、その場で絞り込まれます。</p>
       <p class="gloss-search"><input type="search" id="glossSearch" placeholder="用語を検索（例：変数、RAG、API）" aria-label="用語を検索"></p>
+      <p class="chips" id="glossChips" role="group" aria-label="用語の絞り込み"></p>
     </div>
     <div id="glossBody" class="body"></div>
     <div class="panel-foot">
