@@ -193,7 +193,7 @@ LLMへ渡されるプロンプト：
 <tr><td>Agentの種類が見当たらない</td><td>作成画面で基本タイプ（More basic app types 等）の表示を開いたか。画面仕様は更新されるため、公式ドキュメントもあわせて確認</td></tr></table>
 <h2>切り分けのコツ</h2>
 <ol><li>プレビューで再現するかを確認する（公開版だけの問題か切り分ける）</li><li>1つ手前のノードの出力を見る（どこからおかしいか特定する）</li><li>変数・検索結果・モデル設定の順に、入力側から確認する</li></ol>
-<p>ここまで終わったら、上の「クイズ」タブで30問の確認クイズに挑戦してください。言葉の意味があいまいなときは<h2>切り分けの基本姿勢</h2>
+<h2>切り分けの基本姿勢</h2>
 <ul>
 <li><strong>公開版だけの問題か、プレビューでも起きるか</strong>を分けると、原因の範囲が半分になります。</li>
 <li><strong>直前に変えた場所</strong>から疑ってください。動いていた時点からの差分が、いちばんの手がかりです。</li>
@@ -201,37 +201,38 @@ LLMへ渡されるプロンプト：
 </ul>
 <p>ここまで終わったら、上の「クイズ」タブで30問の確認クイズに挑戦してください。言葉の意味があいまいなときは「用語集」タブも使ってください。</p>`}
 ];
+/* 難易度ルーブリック: Lv1=用語・定義の想起 / Lv2=仕組み・比較・適用 / Lv3=場面判断・複合・例外 */
 const QUIZ=[
-{q:"Difyの説明として正しいものはどれですか？",c:["画像や動画などのメディア生成だけを行うAIツール","AIアプリを画面操作で作って公開できるオープンソース開発基盤","表計算や文書作成を支援する、オフィスソフトの拡張機能","メールの送受信と予定管理、ファイル共有を行うグループウェア製品"],a:1,e:"DifyはオープンソースのAIアプリ開発プラットフォームで、Studioで作ったアプリをWebアプリやAPIとして公開できます。"},
-{q:"現在の公式ドキュメントで「主なアプリの種類」とされている組み合わせはどれですか？",c:["ChatbotとText Generatorを中心とする2種類","WorkflowとChatflowの2種類","AgentとText Generatorを中心とする2種類","ChatbotとAgentを中心とする2種類"],a:1,e:"公式Key Conceptsでは、主な種類はWorkflowとChatflowとされています。基本タイプとしてChatbot・Agent・Text Generatorも選べます。"},
-{q:"Workflowが向いている用途はどれですか？",c:["会話を何往復も続けて、文脈を引き継ぐ対話処理","1回で完結する要約・翻訳・バッチ処理","メモリを使って前回の回答内容を参照する処理","画像や音声ファイルを編集して出力する処理"],a:1,e:"Workflowは単発（single-turn）のタスク向けです。会話の継続が必要ならChatflowを検討します。"},
-{q:"Chatflowだけにある特徴として正しいものはどれですか？",c:["応答にはAnswerノードではなくEndノードを使う","会話変数を保持でき、LLMノードでメモリを使える","公開方法はAPI呼び出しには対応していない","変数はノードごとに毎回作り直す必要がある"],a:1,e:"Chatflowは会話ごとに実行され、会話変数やメモリなどの会話向け機能があります。常にUser Inputから始まります。"},
-{q:"最初のアプリ作成で、LLMを使う前に必要な設定はどれですか？",c:["利用するためのAPIキーを先に作成する","モデルプロバイダーを設定する","ナレッジを作成して資料を取り込んでおく","ワークスペースのメンバー招待を済ませる"],a:1,e:"設定のモデルプロバイダーで使うLLMを用意しておく必要があります。これがないとLLMノードが動きません。"},
-{q:"変数（Variable）の説明として正しいものはどれですか？",c:["取り込んだ文書を検索用に分けた単位のこと","情報を入れて名前で参照し、後から使う入れ物","アプリを公開するときに発行される専用URLのこと","モデルの利用料金を計算するときの単位のこと"],a:1,e:"公式Key Conceptsでは、変数は情報を保存し名前で参照するためのラベル付きコンテナと説明されています。"},
-{q:"Chatflow専用の変数はどれですか？",c:["環境変数（Environment Variables）","システム変数（System Variables）","会話変数（Conversation Variables）","入力変数（User Input Variables）"],a:2,e:"会話変数はChatflow専用で、1つの会話のターンをまたいで値を保持し、Variable Assignerで更新できます。"},
-{q:"ナレッジ（RAG）で「チャンク」とは何ですか？",c:["APIキーを発行するときの識別名","文書を検索しやすく分けた小さな塊","会話が何往復したかを示すカウンタ","モデルの種類を切り替える設定項目"],a:1,e:"取り込んだ文書はチャンクという小さな塊に分けられ、質問に合うチャンクが検索されます。保存前にPreview Chunkで確認できます。"},
-{q:"インデックス方法で、意味による検索ができる推奨設定はどれですか？",c:["Economical","High Quality","Trigger","Secret"],a:1,e:"High Qualityは埋め込みモデルを使って意味による検索ができ、公式入門でも推奨されています。Economicalはキーワード中心です。"},
-{q:"Workflowで編集した内容が公開版に反映されないとき、まず疑うべきことはどれですか？",c:["モデルプロバイダーを別のものに変更していないこと","編集後にPublish Updateをしていないこと","ナレッジの再インデックスをまだ実行していないこと","ブラウザに残った古いキャッシュを見ていること"],a:1,e:"編集中はCurrent Draft（下書き）で、公開版はLatest Versionです。Publish → Publish Updateで下書きを公開版にする必要があります。"},
-{q:"DifyのService APIでAPIキーについて正しいものはどれですか？",c:["全アプリで共通のマスターキーを1つ使う","キーはアプリごとに作り、そのアプリ専用である","キーは利用者のブラウザ側で発行・保持する","キーはワークスペース単位で月ごとに変わる"],a:1,e:"アプリ用APIキーはアプリごとに作成し、そのアプリ専用です。Knowledge用キーとは別物です。"},
-{q:"APIリクエストの認証ヘッダーとして正しい形はどれですか？",c:["API-Key: {APIキー} の形でリクエスト本文に含める","Authorization: Bearer {APIキー}","Cookie: session={APIキー} の形で送る","URLのクエリパラメータ ?key={APIキー} で送る"],a:1,e:"認証は Authorization: Bearer {APIキー} のヘッダーで送ります。キーはサーバー側で保管してください。"},
-{q:"Dify DSLとは何ですか？",c:["画像や動画を圧縮して配信するためのメディア形式","アプリ構成（ノードや変数）を表すYAML形式","利用料金のプランと支払い方法を定義する設定形式","モデルの学習に使う教師データをまとめて記録する形式"],a:1,e:"DSLはアプリの作りや設定を表すYAML形式です。ログやナレッジベースのデータ自体は含みません。書き出すとアプリの共有や移行に使えます。"},
-{q:"ノード（Node）の説明として正しいものはどれですか？",c:["ワークスペースに参加する利用者のアカウント","キャンバスに置く処理の部品で、つないで使う","APIキーを発行するときに作られる識別子","取り込んだ文書を分割したチャンクの別名"],a:1,e:"ノードはワークフローの部品です。LLMやナレッジ検索などのノードをつないで、AIにたどらせたい流れを作ります。"},
-{q:"Difyの「ツール（Tools）」でできることはどれですか？",c:["モデルの利用料金を自動で割り引く仕組み","Web検索など外部サービスとつなぐ仕組み","取り込んだ文書を自動で翻訳して保存し直す仕組み","画面のテーマや配色を切り替えるための仕組み"],a:1,e:"ツール（プラグイン）を使うと、Web検索や天気の確認など、外部とのやり取りをアプリに組み込めます。"},
-{q:"テンプレートから始める方法として案内されている場所はどれですか？",c:["Settings","Explore","Logs","Knowledge"],a:1,e:"Exploreには、マーケティングやデータ分析などの用途別テンプレートが用意されています。Detailsで作りを確認してから使うこともできます。"},
-{q:"Workflowの開始ノードの種類はどれですか？",c:["AnswerとEndの2種類","User InputとTriggerの2種類だけ","LLMとKnowledge Retrievalの2種類","User InputとAnswerの2種類"],a:1,e:"WorkflowはUser InputかTriggerから始まります。Chatflowは常にUser Inputから始まる点が違いです。"},
-{q:"システム変数 sys.conversation_id の役割はどれですか？",c:["モデルの利用料金を集計するための識別子","1つの会話セッションを識別するためのID","アップロードしたファイルを保存する場所","APIキーを自動で生成するときの種になる値"],a:1,e:"sys.conversation_idは会話セッションの一意なIDです。同じ会話のメッセージをグループ化するために使われます。"},
-{q:"システム変数 sys.dialogue_count について正しいものはどれですか？",c:["利用者が手入力で書き換えられる設定値","会話の往復ごとに自動で1ずつ増える数","アップロードされたファイルの合計個数","実行時に発生したエラーの累計回数"],a:1,e:"sys.dialogue_countはChatflowの会話ターン数で、ターンごとに自動で増えます。IF/ELSEノードと組み合わせた分岐などに使えます。"},
-{q:"環境変数で秘密情報（APIキーなど）を入れるとき使うべき型はどれですか？",c:["String型","Number型","Secret型","File型"],a:2,e:"Secret型にすると、アプリを書き出すときに値が含まれないようにできます（自分で含める選択をした場合を除く）。"},
-{q:"プロンプトの中へ変数を挿入する方法として公式に案内されているものはどれですか？",c:["変数名を大文字に変えて本文へ書く","テキスト欄で/を打ち候補から選ぶ","設定画面で変数を公開状態に切り替える","モデル側のメモリ機能を有効化する"],a:1,e:"設定欄のドロップダウンで選ぶ方法のほか、テキスト入力では / を打って変数を選んで挿入できます。"},
-{q:"ナレッジへ資料を取り込む方法に含まれないものはどれですか？",c:["ローカルのファイルを取り込む","Notionのページから同期する","Webサイトから同期（クロール）する","メールに添付して自動で取り込む"],a:3,e:"公式入門で案内される取り込みは、ファイル／Notion同期／Webサイト同期です。メールに添付して自動で取り込む方法は案内されていません。"},
-{q:"High Qualityインデックスに必要なものはどれですか？",c:["Triggerノードをキャンバスに置くこと","埋め込みモデル（意味検索用の変換モデル）","MCPサーバーを外部に公開すること","独自ドメインでアプリを公開すること"],a:1,e:"High Qualityは埋め込みモデルでテキストをベクトル化し、意味による検索を可能にします。公式入門でも推奨設定です。"},
-{q:"ナレッジを作った後、アプリで使う前にすべき確認はどれですか？",c:["検索テストで、質問に合うチャンクが返るか確認する","料金プランを上げて検索回数の上限を広げておく","アプリの名前とアイコンを公開用に整えておく","APIキーを新しく作成して接続を確認しておく"],a:0,e:"Retrieval Testing（検索テスト）で意図した部分が返るかを確認してから、アプリにつなぐのが確実です。"},
-{q:"Knowledge Retrievalノードの役割はどれですか？",c:["画面の表示言語を利用者に合わせて翻訳する","質問に合う内容をナレッジから検索して取り出す","モデルに文書を学習させて知識を追加する","利用者の支払い方法を登録して決済を行う"],a:1,e:"Knowledge Retrievalノードがナレッジを検索し、その結果をLLMノードへ文脈として渡すことで、資料に基づく回答ができます。"},
-{q:"公開したアプリへアクセスする方法に含まれないものはどれですか？",c:["WebアプリとしてURLで共有する","APIで外部システムから呼び出す","MCPサーバーとして公開する","専用アプリをストアで配布する"],a:3,e:"公式に案内される公開方法は、Webアプリ／API／MCPサーバー／サイトへの埋め込みなどです。専用アプリをストアで配布する方法は案内されていません。"},
-{q:"APIでアプリ情報を確認する「Get App Info」の試し方として公式案内にあるものはどれですか？",c:["試すには専用の確認コードを書いて実行する必要がある","Try itからキーを貼ってSendする","試せる環境はセルフホスト版に限られている","ナレッジ用のAPIキーを持っている場合に試せる"],a:1,e:"公式のAPI入門では、Get App InfoのTry itにキーを貼って送るのが最速の初回確認とされています。"},
-{q:"チャット系APIで会話を続けるために必要な考え方はどれですか？",c:["会話のたびにアプリを複製して新しく作り直す","conversation_idを引き継いで送る","会話のたびにAPIキーを変えて送信し直す","userの値を空にして毎回送信を繰り返す"],a:1,e:"会話型アプリでは、セッションごとにconversation_idが発行され、それを後続の呼び出しに含めることで会話がつながります。"},
-{q:"Knowledge（ナレッジ）用のAPIキーについて正しい注意点はどれですか？",c:["アプリ用キーと同じものをそのまま使い回す","届く範囲が広めなので、取り扱いに注意する","公開リポジトリに含めて共有してもよい","ログイン用パスワードの代わりとして使う"],a:1,e:"Knowledge用キーはアプリ用キーとは別物で、到達できる範囲が広めです。作成したアカウントで見えるナレッジに届くため、慎重に扱います。"},
-{q:"モデルプロバイダーを設定する画面の流れとして公式ブログ案内にあるものはどれですか？",c:["Knowledge → 新規作成 → モデルを選択する","アバター → 設定 → モデルプロバイダーで導入する","Studio → Publish → バージョンを公開する","API Access → キーを作成 → モデルを選択する"],a:1,e:"公式ブログでは「アバターをクリック → settings → model provider → LLMのアイコンからinstall」という流れが案内されています。"}
+{lv:1,q:"Difyの説明として正しいものはどれですか？",c:["画像や動画などのメディア生成だけを行うAIツール","AIアプリを画面操作で作って公開できるオープンソース開発基盤","表計算や文書作成を支援する、オフィスソフトの拡張機能","メールの送受信と予定管理、ファイル共有を行うグループウェア製品"],a:1,e:"DifyはオープンソースのAIアプリ開発プラットフォームで、Studioで作ったアプリをWebアプリやAPIとして公開できます。"},
+{lv:1,q:"現在の公式ドキュメントで「主なアプリの種類」とされている組み合わせはどれですか？",c:["ChatbotとText Generatorを中心とする2種類","WorkflowとChatflowの2種類","AgentとText Generatorを中心とする2種類","ChatbotとAgentを中心とする2種類"],a:1,e:"公式Key Conceptsでは、主な種類はWorkflowとChatflowとされています。基本タイプとしてChatbot・Agent・Text Generatorも選べます。"},
+{lv:2,q:"Workflowが向いている用途はどれですか？",c:["会話を何往復も続けて、文脈を引き継ぐ対話処理","1回で完結する要約・翻訳・バッチ処理","メモリを使って前回の回答内容を参照する処理","画像や音声ファイルを編集して出力する処理"],a:1,e:"Workflowは単発（single-turn）のタスク向けです。会話の継続が必要ならChatflowを検討します。"},
+{lv:2,q:"Chatflowだけにある特徴として正しいものはどれですか？",c:["応答にはAnswerノードではなくEndノードを使う","会話変数を保持でき、LLMノードでメモリを使える","公開方法はAPI呼び出しには対応していない","変数はノードごとに毎回作り直す必要がある"],a:1,e:"Chatflowは会話ごとに実行され、会話変数やメモリなどの会話向け機能があります。常にUser Inputから始まります。"},
+{lv:1,q:"最初のアプリ作成で、LLMを使う前に必要な設定はどれですか？",c:["利用するためのAPIキーを先に作成する","モデルプロバイダーを設定する","ナレッジを作成して資料を取り込んでおく","ワークスペースのメンバー招待を済ませる"],a:1,e:"設定のモデルプロバイダーで使うLLMを用意しておく必要があります。これがないとLLMノードが動きません。"},
+{lv:1,q:"変数（Variable）の説明として正しいものはどれですか？",c:["取り込んだ文書を検索用に分けた単位のこと","情報を入れて名前で参照し、後から使う入れ物","アプリを公開するときに発行される専用URLのこと","モデルの利用料金を計算するときの単位のこと"],a:1,e:"公式Key Conceptsでは、変数は情報を保存し名前で参照するためのラベル付きコンテナと説明されています。"},
+{lv:1,q:"Chatflow専用の変数はどれですか？",c:["環境変数（Environment Variables）","システム変数（System Variables）","会話変数（Conversation Variables）","入力変数（User Input Variables）"],a:2,e:"会話変数はChatflow専用で、1つの会話のターンをまたいで値を保持し、Variable Assignerで更新できます。"},
+{lv:1,q:"ナレッジ（RAG）で「チャンク」とは何ですか？",c:["APIキーを発行するときの識別名","文書を検索しやすく分けた小さな塊","会話が何往復したかを示すカウンタ","モデルの種類を切り替える設定項目"],a:1,e:"取り込んだ文書はチャンクという小さな塊に分けられ、質問に合うチャンクが検索されます。保存前にPreview Chunkで確認できます。"},
+{lv:1,q:"インデックス方法で、意味による検索ができる推奨設定はどれですか？",c:["Economical","High Quality","Trigger","Secret"],a:1,e:"High Qualityは埋め込みモデルを使って意味による検索ができ、公式入門でも推奨されています。Economicalはキーワード中心です。"},
+{lv:3,q:"Workflowで編集した内容が公開版に反映されないとき、まず疑うべきことはどれですか？",c:["モデルプロバイダーを別のものに変更していないこと","編集後にPublish Updateをしていないこと","ナレッジの再インデックスをまだ実行していないこと","ブラウザに残った古いキャッシュを見ていること"],a:1,e:"編集中はCurrent Draft（下書き）で、公開版はLatest Versionです。Publish → Publish Updateで下書きを公開版にする必要があります。"},
+{lv:1,q:"DifyのService APIでAPIキーについて正しいものはどれですか？",c:["全アプリで共通のマスターキーを1つ使う","キーはアプリごとに作り、そのアプリ専用である","キーは利用者のブラウザ側で発行・保持する","キーはワークスペース単位で月ごとに変わる"],a:1,e:"アプリ用APIキーはアプリごとに作成し、そのアプリ専用です。Knowledge用キーとは別物です。"},
+{lv:1,q:"APIリクエストの認証ヘッダーとして正しい形はどれですか？",c:["API-Key: {APIキー} の形でリクエスト本文に含める","Authorization: Bearer {APIキー}","Cookie: session={APIキー} の形で送る","URLのクエリパラメータ ?key={APIキー} で送る"],a:1,e:"認証は Authorization: Bearer {APIキー} のヘッダーで送ります。キーはサーバー側で保管してください。"},
+{lv:1,q:"Dify DSLとは何ですか？",c:["画像や動画を圧縮して配信するためのメディア形式","アプリ構成（ノードや変数）を表すYAML形式","利用料金のプランと支払い方法を定義する設定形式","モデルの学習に使う教師データをまとめて記録する形式"],a:1,e:"DSLはアプリの作りや設定を表すYAML形式です。ログやナレッジベースのデータ自体は含みません。書き出すとアプリの共有や移行に使えます。"},
+{lv:1,q:"ノード（Node）の説明として正しいものはどれですか？",c:["ワークスペースに参加する利用者のアカウント","キャンバスに置く処理の部品で、つないで使う","APIキーを発行するときに作られる識別子","取り込んだ文書を分割したチャンクの別名"],a:1,e:"ノードはワークフローの部品です。LLMやナレッジ検索などのノードをつないで、AIにたどらせたい流れを作ります。"},
+{lv:1,q:"Difyの「ツール（Tools）」でできることはどれですか？",c:["モデルの利用料金を自動で割り引く仕組み","Web検索など外部サービスとつなぐ仕組み","取り込んだ文書を自動で翻訳して保存し直す仕組み","画面のテーマや配色を切り替えるための仕組み"],a:1,e:"ツール（プラグイン）を使うと、Web検索や天気の確認など、外部とのやり取りをアプリに組み込めます。"},
+{lv:1,q:"テンプレートから始める方法として案内されている場所はどれですか？",c:["Settings","Explore","Logs","Knowledge"],a:1,e:"Exploreには、マーケティングやデータ分析などの用途別テンプレートが用意されています。Detailsで作りを確認してから使うこともできます。"},
+{lv:1,q:"Workflowの開始ノードの種類はどれですか？",c:["AnswerとEndの2種類","User InputとTriggerの2種類だけ","LLMとKnowledge Retrievalの2種類","User InputとAnswerの2種類"],a:1,e:"WorkflowはUser InputかTriggerから始まります。Chatflowは常にUser Inputから始まる点が違いです。"},
+{lv:1,q:"システム変数 sys.conversation_id の役割はどれですか？",c:["モデルの利用料金を集計するための識別子","1つの会話セッションを識別するためのID","アップロードしたファイルを保存する場所","APIキーを自動で生成するときの種になる値"],a:1,e:"sys.conversation_idは会話セッションの一意なIDです。同じ会話のメッセージをグループ化するために使われます。"},
+{lv:2,q:"システム変数 sys.dialogue_count について正しいものはどれですか？",c:["利用者が手入力で書き換えられる設定値","会話の往復ごとに自動で1ずつ増える数","アップロードされたファイルの合計個数","実行時に発生したエラーの累計回数"],a:1,e:"sys.dialogue_countはChatflowの会話ターン数で、ターンごとに自動で増えます。IF/ELSEノードと組み合わせた分岐などに使えます。"},
+{lv:1,q:"環境変数で秘密情報（APIキーなど）を入れるとき使うべき型はどれですか？",c:["String型","Number型","Secret型","File型"],a:2,e:"Secret型にすると、アプリを書き出すときに値が含まれないようにできます（自分で含める選択をした場合を除く）。"},
+{lv:1,q:"プロンプトの中へ変数を挿入する方法として公式に案内されているものはどれですか？",c:["変数名を大文字に変えて本文へ書く","テキスト欄で/を打ち候補から選ぶ","設定画面で変数を公開状態に切り替える","モデル側のメモリ機能を有効化する"],a:1,e:"設定欄のドロップダウンで選ぶ方法のほか、テキスト入力では / を打って変数を選んで挿入できます。"},
+{lv:3,q:"ナレッジへ資料を取り込む方法に含まれないものはどれですか？",c:["ローカルのファイルを取り込む","Notionのページから同期する","Webサイトから同期（クロール）する","メールに添付して自動で取り込む"],a:3,e:"公式入門で案内される取り込みは、ファイル／Notion同期／Webサイト同期です。メールに添付して自動で取り込む方法は案内されていません。"},
+{lv:2,q:"High Qualityインデックスに必要なものはどれですか？",c:["Triggerノードをキャンバスに置くこと","埋め込みモデル（意味検索用の変換モデル）","MCPサーバーを外部に公開すること","独自ドメインでアプリを公開すること"],a:1,e:"High Qualityは埋め込みモデルでテキストをベクトル化し、意味による検索を可能にします。公式入門でも推奨設定です。"},
+{lv:2,q:"ナレッジを作った後、アプリで使う前にすべき確認はどれですか？",c:["検索テストで、質問に合うチャンクが返るか確認する","料金プランを上げて検索回数の上限を広げておく","アプリの名前とアイコンを公開用に整えておく","APIキーを新しく作成して接続を確認しておく"],a:0,e:"Retrieval Testing（検索テスト）で意図した部分が返るかを確認してから、アプリにつなぐのが確実です。"},
+{lv:1,q:"Knowledge Retrievalノードの役割はどれですか？",c:["画面の表示言語を利用者に合わせて翻訳する","質問に合う内容をナレッジから検索して取り出す","モデルに文書を学習させて知識を追加する","利用者の支払い方法を登録して決済を行う"],a:1,e:"Knowledge Retrievalノードがナレッジを検索し、その結果をLLMノードへ文脈として渡すことで、資料に基づく回答ができます。"},
+{lv:3,q:"公開したアプリへアクセスする方法に含まれないものはどれですか？",c:["WebアプリとしてURLで共有する","APIで外部システムから呼び出す","MCPサーバーとして公開する","専用アプリをストアで配布する"],a:3,e:"公式に案内される公開方法は、Webアプリ／API／MCPサーバー／サイトへの埋め込みなどです。専用アプリをストアで配布する方法は案内されていません。"},
+{lv:1,q:"APIでアプリ情報を確認する「Get App Info」の試し方として公式案内にあるものはどれですか？",c:["試すには専用の確認コードを書いて実行する必要がある","Try itからキーを貼ってSendする","試せる環境はセルフホスト版に限られている","ナレッジ用のAPIキーを持っている場合に試せる"],a:1,e:"公式のAPI入門では、Get App InfoのTry itにキーを貼って送るのが最速の初回確認とされています。"},
+{lv:2,q:"チャット系APIで会話を続けるために必要な考え方はどれですか？",c:["会話のたびにアプリを複製して新しく作り直す","conversation_idを引き継いで送る","会話のたびにAPIキーを変えて送信し直す","userの値を空にして毎回送信を繰り返す"],a:1,e:"会話型アプリでは、セッションごとにconversation_idが発行され、それを後続の呼び出しに含めることで会話がつながります。"},
+{lv:2,q:"Knowledge（ナレッジ）用のAPIキーについて正しい注意点はどれですか？",c:["アプリ用キーと同じものをそのまま使い回す","届く範囲が広めなので、取り扱いに注意する","公開リポジトリに含めて共有してもよい","ログイン用パスワードの代わりとして使う"],a:1,e:"Knowledge用キーはアプリ用キーとは別物で、到達できる範囲が広めです。作成したアカウントで見えるナレッジに届くため、慎重に扱います。"},
+{lv:1,q:"モデルプロバイダーを設定する画面の流れとして公式ブログ案内にあるものはどれですか？",c:["Knowledge → 新規作成 → モデルを選択する","アバター → 設定 → モデルプロバイダーで導入する","Studio → Publish → バージョンを公開する","API Access → キーを作成 → モデルを選択する"],a:1,e:"公式ブログでは「アバターをクリック → settings → model provider → LLMのアイコンからinstall」という流れが案内されています。"}
 ];const GLOSSARY=[
 {t:"Dify",en:"Dify",d:"オープンソースのAIアプリ開発プラットフォーム。名前の由来は Do It For You。Studioでアプリを作り、WebアプリやAPIとして公開できます。",r:"レッスン1"},
 {t:"Studio",en:"Studio",d:"Difyでアプリを作る作業画面。ここでアプリの作成、ノードの組み立て、アプリ一覧の管理を行います。",r:"レッスン3"},
@@ -305,18 +306,26 @@ let quizPhase="setup";             /* setup | run | result */
 let session=null;                  /* {ids,order,answers,idx,scope} */
 let lastResult=null;               /* {ids,order,answers} */
 let resultFilter="ALL",reviewQi=null;
-let setupScope="all",setupCount=30,setupShuffle=true;
+let setupFilters=new Set(),setupLevels=new Set(),setupCount=30,setupOrder="shuffle";
 let glossFilter="ALL";
 let curView="lesson";
 function storedSession(){try{const v=JSON.parse(localStorage.getItem(SES_KEY)||"null");if(v&&Array.isArray(v.ids)&&v.ids.length&&v.order&&v.answers)return v}catch(e){}return null}
 function persistSession(){try{if(session)localStorage.setItem(SES_KEY,JSON.stringify(session));else localStorage.removeItem(SES_KEY)}catch(e){}}
+function setupPool(){
+  let pool;
+  if(setupFilters.size){const s=new Set();if(setupFilters.has("wrong"))wrongSet.forEach(i=>s.add(i));if(setupFilters.has("bm"))qbmSet.forEach(i=>s.add(i));pool=[...s].filter(i=>QUIZ[i])}
+  else pool=QUIZ.map((_,i)=>i);
+  if(setupLevels.size)pool=pool.filter(i=>setupLevels.has(QUIZ[i].lv));
+  return pool;
+}
 function startSession(){
-  let ids=setupScope==="wrong"?[...wrongSet].filter(qi=>QUIZ[qi]):QUIZ.map((_,i)=>i);
-  if(setupShuffle)ids=shuffleArr(ids);
-  if(setupScope==="all")ids=ids.slice(0,Math.min(setupCount,QUIZ.length));
+  let ids=setupPool();
   if(!ids.length)return;
+  if(setupOrder==="shuffle")ids=shuffleArr(ids);
+  else if(setupOrder==="easy"||setupOrder==="hard"){const dir=setupOrder==="easy"?1:-1;ids=[1,2,3].sort((x,y)=>(x-y)*dir).flatMap(lv=>shuffleArr(ids.filter(i=>QUIZ[i].lv===lv)))}
+  if(!setupFilters.size&&!setupLevels.size)ids=ids.slice(0,Math.min(setupCount,QUIZ.length));
   const order={};ids.forEach(qi=>{order[qi]=shuffledIdx(QUIZ[qi].c.length)});
-  session={ids,order,answers:{},idx:0,scope:setupScope};
+  session={ids,order,answers:{},idx:0,scope:setupFilters.size?[...setupFilters].join("+"):"all"};
   lastResult=null;reviewQi=null;quizPhase="run";persistSession();renderQuiz();
 }
 function finishSession(){
@@ -386,18 +395,25 @@ function renderQuizSetup(){
   const st=storedSession();
   const answered=st?Object.keys(st.answers).length:0;
   $("#quizScore").textContent="未回答";
+  const pool=setupPool();
+  const fullMode=!setupFilters.size&&!setupLevels.size;
+  const lvCounts=[1,2,3].map(lv=>QUIZ.filter(q=>q.lv===lv).length);
   $("#quizBody").innerHTML=`
   ${st?`<div class="suspend-note"><strong>中断したクイズがあります</strong>（${st.ids.length}問中 ${answered}問 回答済み）<div class="navrow"><button type="button" class="btn primary" id="qResume">再開する</button><button type="button" class="btn" id="qDiscard">破棄する</button></div></div>`:""}
   <div class="opt-row"><span class="opt-label">出題範囲</span>
-    <button type="button" class="chip" data-scope="all" aria-pressed="${setupScope==="all"}">すべての問題</button>
-    <button type="button" class="chip" data-scope="wrong" aria-pressed="${setupScope==="wrong"}" ${wrongSet.size?"":"disabled"}>間違えた問題のみ（${wrongSet.size}問）</button></div>
-  ${setupScope==="all"?`<div class="opt-row"><span class="opt-label">出題数</span>${[10,20,30].map(n=>`<button type="button" class="chip" data-count="${n}" aria-pressed="${setupCount===n}">${n===30?"全30問":n+"問"}</button>`).join("")}</div>`:""}
-  <div class="opt-row"><span class="opt-label">シャッフル</span><label class="done" style="margin:0"><input type="checkbox" id="qShuffle" ${setupShuffle?"checked":""}> 問題の順番をシャッフルする</label></div>
-  <p class="no-hit">スタートすると、その回の問題は最初から解き直せます。レッスンの進捗や「間違えた問題」の記録は消えません（記録の消去はレッスン画面の「進捗をリセット」からのみできます）。</p>
-  <div class="navrow"><button type="button" class="btn primary" id="qStart">スタート</button></div>`;
-  document.querySelectorAll("[data-scope]").forEach(b=>b.onclick=()=>{setupScope=b.dataset.scope;renderQuiz()});
+    <button type="button" class="chip" data-scopeall="1" aria-pressed="${!setupFilters.size}">すべての問題</button>
+    <button type="button" class="chip" data-filter="wrong" aria-pressed="${setupFilters.has("wrong")}" ${wrongSet.size?"":"disabled"}>間違えた問題（${wrongSet.size}問）</button>
+    <button type="button" class="chip" data-filter="bm" aria-pressed="${setupFilters.has("bm")}" ${qbmSet.size?"":"disabled"}>ブックマーク（${qbmSet.size}問）</button></div>
+  <div class="opt-row"><span class="opt-label">難易度</span>${[1,2,3].map(lv=>`<button type="button" class="chip" data-level="${lv}" aria-pressed="${setupLevels.has(lv)}">Lv${lv}（${lvCounts[lv-1]}問）</button>`).join("")}</div>
+  ${fullMode?`<div class="opt-row"><span class="opt-label">出題数</span>${[10,20,30].map(n=>`<button type="button" class="chip" data-count="${n}" aria-pressed="${setupCount===n}">${n===30?"全30問":n+"問"}</button>`).join("")}</div>`:""}
+  <div class="opt-row"><span class="opt-label">出題順</span>${[["shuffle","シャッフル"],["easy","易しい順"],["hard","難しい順"],["orig","元の順番"]].map(([k,l])=>`<button type="button" class="chip" data-order="${k}" aria-pressed="${setupOrder===k}">${l}</button>`).join("")}</div>
+  <p class="no-hit">スタートすると、その回の問題は最初から解き直せます。レッスンの進捗や「間違えた問題」の記録は消えません（記録の消去はレッスン画面の「進捗をリセット」からのみできます）。出題範囲と難易度は複数選べて、選んだ条件のいずれかに合う問題が出ます。選択肢の順番は挑戦するたびにシャッフルされます。</p>
+  <div class="navrow"><button type="button" class="btn primary" id="qStart" ${pool.length?"":"disabled"}>スタート（${fullMode?Math.min(setupCount,pool.length):pool.length}問）</button></div>`;
+  document.querySelectorAll("[data-scopeall]").forEach(b=>b.onclick=()=>{setupFilters.clear();renderQuiz()});
+  document.querySelectorAll("[data-filter]").forEach(b=>b.onclick=()=>{const k=b.dataset.filter;setupFilters.has(k)?setupFilters.delete(k):setupFilters.add(k);renderQuiz()});
+  document.querySelectorAll("[data-level]").forEach(b=>b.onclick=()=>{const lv=+b.dataset.level;setupLevels.has(lv)?setupLevels.delete(lv):setupLevels.add(lv);renderQuiz()});
   document.querySelectorAll("[data-count]").forEach(b=>b.onclick=()=>{setupCount=+b.dataset.count;renderQuiz()});
-  const sh=$("#qShuffle");if(sh)sh.onchange=()=>{setupShuffle=sh.checked};
+  document.querySelectorAll("[data-order]").forEach(b=>b.onclick=()=>{setupOrder=b.dataset.order;renderQuiz()});
   const stBtn=$("#qStart");if(stBtn)stBtn.onclick=startSession;
   const rs=$("#qResume");if(rs)rs.onclick=resumeSession;
   const dc=$("#qDiscard");if(dc)dc.onclick=()=>{if(confirm("中断したクイズを破棄しますか？"))discardSession()};
@@ -408,7 +424,7 @@ function renderQuizRun(){
   const answered=Object.keys(s.answers).length,correct=s.ids.filter(id=>s.answers[id]===QUIZ[id].a).length;
   $("#quizScore").textContent=`回答 ${answered} / ${s.ids.length} ・ 正解 ${correct}問`;
   $("#quizBody").innerHTML=`<div class="q">
-    <div class="qhead"><span class="cnt">Q${s.idx+1} / ${s.ids.length}</span><button type="button" class="starbtn ${qbmSet.has(qi)?"on":""}" id="qBm" aria-pressed="${qbmSet.has(qi)}" aria-label="この問題をブックマーク">${qbmSet.has(qi)?"★":"☆"}</button></div>
+    <div class="qhead"><span class="cnt">Q${s.idx+1} / ${s.ids.length}</span><span class="tag">Lv${it.lv}</span><button type="button" class="starbtn ${qbmSet.has(qi)?"on":""}" id="qBm" aria-pressed="${qbmSet.has(qi)}" aria-label="この問題をブックマーク">${qbmSet.has(qi)?"★":"☆"}</button></div>
     <p>${it.q}</p>
     <div class="choices">${s.order[qi].map((oj,j)=>{let cls="";if(ans!==undefined){if(oj===it.a)cls="correct";else if(oj===ans)cls="wrong"}return `<button type="button" data-c="${oj}" class="${cls}" ${ans!==undefined?"disabled":""}>${["ア","イ","ウ","エ"][j]}. ${it.c[oj]}</button>`}).join("")}</div>
     <div class="explain ${ans!==undefined?"show":""}">${ans!==undefined?(ans===it.a?"正解です。":"残念、不正解です。")+" "+it.e:""}</div></div>
@@ -454,7 +470,7 @@ function renderQuizResult(){
 function renderReviewDetail(r,qi){
   const it=QUIZ[qi],ans=r.answers[qi];
   $("#quizBody").innerHTML=`<div class="q">
-   <div class="qhead"><span class="cnt">Q${r.ids.indexOf(qi)+1} の見直し</span><span class="tag ${ans===undefined?"none":ans===it.a?"ok":"bad"}">${ans===undefined?"未回答":ans===it.a?"正解":"不正解"}</span><button type="button" class="starbtn ${qbmSet.has(qi)?"on":""}" id="qBm2" aria-pressed="${qbmSet.has(qi)}" aria-label="この問題をブックマーク">${qbmSet.has(qi)?"★":"☆"}</button></div>
+   <div class="qhead"><span class="cnt">Q${r.ids.indexOf(qi)+1} の見直し</span><span class="tag ${ans===undefined?"none":ans===it.a?"ok":"bad"}">${ans===undefined?"未回答":ans===it.a?"正解":"不正解"}</span><span class="tag">Lv${it.lv}</span><button type="button" class="starbtn ${qbmSet.has(qi)?"on":""}" id="qBm2" aria-pressed="${qbmSet.has(qi)}" aria-label="この問題をブックマーク">${qbmSet.has(qi)?"★":"☆"}</button></div>
    <p>${it.q}</p>
    <div class="choices">${r.order[qi].map((oj,j)=>{let cls="";if(oj===it.a)cls="correct";else if(oj===ans)cls="wrong";return `<button type="button" class="${cls}" disabled>${["ア","イ","ウ","エ"][j]}. ${it.c[oj]}${oj===it.a?"（正解）":oj===ans?"（あなたの回答）":""}</button>`}).join("")}</div>
    <div class="explain show">${it.e}</div></div>
